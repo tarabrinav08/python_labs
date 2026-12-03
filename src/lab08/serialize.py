@@ -59,3 +59,12 @@ def students_from_csv(path) -> list[dict]:
             except ValueError as error:
                 raise ValueError(f"Запись №{number}: {error}") from error
     return students
+
+
+if __name__ == "__main__":
+    students = students_from_json("data/lab08/students_input.json")
+    path = "data/lab08/students_output.json"
+    students_to_json(students, path)
+    loaded = students_from_json(path)
+    print("Студентов после чтения:", len(loaded))
+    print("Запись и чтение:", students == loaded)

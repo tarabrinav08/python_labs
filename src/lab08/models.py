@@ -111,3 +111,17 @@ def update_student(rec: dict, **fields) -> dict:
     validate_student(updated)
     updated["gpa"] = float(updated["gpa"])
     return updated
+
+
+if __name__ == "__main__":
+    student = make_student("Сидоров Пётр Олегович", "2007-09-20", "БИВТ-26-6-1", 5)
+    print("Создан студент:", student)
+    print("Форматирование:", format_student(student))
+    print(student_age(student, date(2026, 9, 19)), student_age(student, date(2026, 9, 20)))
+
+    # Проверяем дату и балл по отдельности, чтобы увидеть обе ошибки
+    for birthdate, gpa in [("2003-02-30", 5), ("2007-09-20", 7)]:
+        try:
+            make_student("Сидоров Пётр Олегович", birthdate, "БИВТ-26-6-1", gpa)
+        except ValueError as error:
+            print("ValueError:", error)

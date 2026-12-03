@@ -1,16 +1,6 @@
-# Лабораторная работа №8
+## Лабораторная работа 8
 
-**Модель данных без классов. Запись Student, валидация и сериализация**
-
-## Цель работы
-
-Описать студента словарём, научиться проверять его поля и сохранять список студентов в JSON.
-
-Все команды выполняются из корневой папки `python_labs`.
-
----
-
-## Задание A. Модель студента (`models.py`)
+### Задание А
 
 ```python
 from datetime import date
@@ -126,29 +116,40 @@ def update_student(rec: dict, **fields) -> dict:
     validate_student(updated)
     updated["gpa"] = float(updated["gpa"])
     return updated
+
+
+if __name__ == "__main__":
+    student = make_student("Сидоров Пётр Олегович", "2007-09-20", "БИВТ-26-6-1", 5)
+    print("Создан студент:", student)
+    print("Форматирование:", format_student(student))
+    print(student_age(student, date(2026, 9, 19)), student_age(student, date(2026, 9, 20)))
+
+    # Проверяем дату и балл по отдельности, чтобы увидеть обе ошибки
+    for birthdate, gpa in [("2003-02-30", 5), ("2007-09-20", 7)]:
+        try:
+            make_student("Сидоров Пётр Олегович", birthdate, "БИВТ-26-6-1", gpa)
+        except ValueError as error:
+            print("ValueError:", error)
 ```
 
-У записи `Student` четыре поля. Их имена хранятся в кортеже `STUDENT_FIELDS`.
+**Структура записи `Student`**
 
-| Поле | Что хранится |
-| --- | --- |
-| `fio` | ФИО, непустая строка |
-| `birthdate` | Существующая дата рождения в формате `YYYY-MM-DD`. Дата не может быть в будущем |
-| `group` | Название группы, непустая строка |
-| `gpa` | Средний балл от 0 до 5 включительно |
+| Поле | Тип | Что хранится |
+| --- | --- | --- |
+| `fio` | `str` | ФИО студента, непустая строка |
+| `birthdate` | `str` | Существующая дата рождения в формате `YYYY-MM-DD` |
+| `group` | `str` | Название группы, непустая строка |
+| `gpa` | `float` | Средний балл от 0 до 5. При создании записи целое число переводится в `float` |
 
-Функции из `models.py`:
+**Как работают функции модели**
 
-- `make_student(fio, birthdate, group, gpa)` собирает словарь, проверяет его и переводит GPA в `float`.
-- `validate_student(rec)` проверяет тип записи, набор ключей и значения. Для ФИО и группы `strip()` помогает обнаружить строки из одних пробелов. `date.fromisoformat()` проверяет, существует ли дата, а сравнение с `isoformat()` проверяет точный формат. GPA может быть целым или дробным числом. `bool` проверяется отдельно, потому что в Python он считается подтипом `int`. При ошибке вызывается `ValueError`.
-- `student_age(rec, today=None)` считает полные годы. Если день рождения в указанном году ещё впереди, из разницы лет вычитается единица. По умолчанию берётся сегодняшняя дата.
-- `format_student(rec)` выводит фамилию, инициалы, группу, возраст и GPA с двумя знаками после точки.
-- `student_to_dict(rec)` проверяет запись и возвращает её копию для сохранения.
-- `student_from_dict(d)` берёт четыре нужных поля из загруженного словаря и вызывает `make_student()`. Если обязательного поля нет, сообщает об ошибке.
+- `make_student()` собирает словарь и передаёт его в `validate_student()`. Если всё в порядке, переводит GPA в `float`.
+- `validate_student()` сравнивает ключи с `STUDENT_FIELDS`, проверяет строки и диапазон балла. Для даты использует `date.fromisoformat()` и проверяет, что дата уже наступила. Значения `True` и `False` отклоняются отдельно.
+- `student_age()` считает полные годы на указанную дату. `format_student()` собирает строку с фамилией, инициалами, группой, возрастом и GPA.
+- `student_to_dict()` проверяет запись и возвращает копию. `student_from_dict()` берёт четыре обязательных поля и заново создаёт запись с проверкой.
+- `update_student()` создаёт копию записи и применяет к ней изменения.
 
----
-
-## Задание B. Запись и чтение JSON (`serialize.py`)
+### Задание Б
 
 ```python
 import csv
@@ -212,37 +213,45 @@ def students_from_csv(path) -> list[dict]:
             except ValueError as error:
                 raise ValueError(f"Запись №{number}: {error}") from error
     return students
+
+
+if __name__ == "__main__":
+    students = students_from_json("data/lab08/students_input.json")
+    path = "data/lab08/students_output.json"
+    students_to_json(students, path)
+    loaded = students_from_json(path)
+    print("Студентов после чтения:", len(loaded))
+    print("Запись и чтение:", students == loaded)
 ```
 
-`students_to_json(students, path)` проверяет записи перед записью файла и сохраняет их через `json.dump()`. Параметр `ensure_ascii=False` сохраняет кириллицу в читаемом виде, а `indent=2` добавляет отступы.
+**Как работают функции загрузки и записи**
 
-`students_from_json(path)` читает файл через `json.load()`. Внутри ожидается JSON-массив. Каждая запись проходит через `student_from_dict()`.
+- `students_to_json()` проверяет записи и сохраняет их в файл с отступами и читаемой кириллицей. `students_from_json()` загружает массив и проверяет каждую запись.
+- `students_from_csv()` читает таблицу через `DictReader` и преобразует GPA в число.
 
-**Политика обработки ошибок** — `strict`. Загрузка останавливается на первой неверной записи и выводит её номер и причину.
+**Обработка ошибок**
+
+В режиме `strict` загрузка заканчивается на первой неверной записи. Программа сообщает её номер, начиная с 1, и причину.
 
 ## Запуск
 
-### Модель студента
-
 ```bash
-python3 -B - <<'PY'
-from datetime import date
-from src.lab08.models import make_student, student_age, format_student
-
-student = make_student("Иванов Иван Иванович", "2007-09-20", "БИВТ-26-6-1", 4)
-print(student_age(student, date(2026, 9, 19)))  # 18
-print(student_age(student, date(2026, 9, 20)))  # 19
-print(format_student(student))  # Возраст зависит от даты запуска
-PY
+python -m src.lab08.models
 ```
 
-Выводятся `18` и `19` для двух дат и строка с ФИО, группой и GPA.
+### Вывод в консоль
 
-<!-- Вставь свой скриншот вывода модели. -->
+#### models
 
-### Проверка записи и чтения
+Скриншот вывода модели — `models.png`.
 
-### `data/lab08/students_input.json`
+![Вывод модели](../../images/lab08/models.png)
+
+`18 19` показывает возраст за день до дня рождения и в сам день.
+
+#### serialize
+
+**До преобразования (`students_input.json`)**
 
 ```json
 [
@@ -267,24 +276,14 @@ PY
 ]
 ```
 
-Запуск:
-
 ```bash
-python3 -B - <<'PY'
-from src.lab08.serialize import students_from_json, students_to_json
-
-students = students_from_json("data/lab08/students_input.json")
-students_to_json(students, "data/lab08/students_output.json")
-result = students_from_json("data/lab08/students_output.json")
-print("Запись и чтение:", result == students)
-print("Студентов после чтения:", len(result))
-print("GPA после чтения:", result[2]["gpa"])
-PY
+python -m src.lab08.serialize
 ```
 
-<!-- Вставь свой скриншот: Запись и повторное чтение JSON. -->
 
-### `data/lab08/students_output.json`
+![Чтение и запись JSON](../../images/lab08/serialize.png)
+
+**После преобразования (`students_output.json`)**
 
 ```json
 [
@@ -309,12 +308,7 @@ PY
 ]
 ```
 
-### Проверка битых записей
-
-Выбрана политика `strict`. При первой ошибке чтение останавливается. Сообщение содержит номер записи, начиная с 1, и причину.
-
-### `data/lab08/students_bad.json`
-
+### Файл с неверной датой (`students_bad.json`)
 ```json
 [
   {
@@ -326,54 +320,4 @@ PY
 ]
 ```
 
-Запуск с несуществующей датой:
-
-```bash
-python3 -B - <<'PY'
-from src.lab08.serialize import students_from_json
-
-try:
-    students_from_json("data/lab08/students_bad.json")
-except ValueError as error:
-    print(error)
-PY
-```
-
-<!-- Вставь свой скриншот: Ошибка при чтении даты 2003-02-30. -->
-
-Запуск с GPA 7. Для проверки записываем пример во временный файл.
-
-```bash
-python3 -B - <<'PY'
-import json
-from tempfile import NamedTemporaryFile
-from src.lab08.serialize import students_from_json
-
-students = students_from_json("data/lab08/students_input.json")
-students[0]["gpa"] = 7
-with NamedTemporaryFile(mode="w", encoding="utf-8") as file:
-    json.dump(students, file)
-    file.flush()
-    try:
-        students_from_json(file.name)
-    except ValueError as error:
-        print(error)
-PY
-```
-
-<!-- Вставь свой скриншот: Ошибка при чтении GPA 7. -->
-
----
-
-## Дополнительное задание
-
-- `update_student(rec, **fields)` копирует запись, меняет указанные поля и проверяет результат. Исходный словарь сохраняется. Неизвестное поле вызывает `KeyError`, а неверное значение вызывает `ValueError`.
-- `students_from_csv(path)` читает CSV через `csv.DictReader`. Заголовок файла должен быть `fio,birthdate,group,gpa`. В CSV средний балл приходит как строка, поэтому преобразование через `float()` выполняется прямо в `students_from_csv()` перед передачей записи в `student_from_dict()`.
-
----
-
-## Выводы
-
-**Модель студента.** Словарь хранит четыре поля. Проверка ключей и значений помогает сразу увидеть, какое поле заполнено неправильно. Возраст считается в полных годах с учётом дня рождения.
-
-**JSON.** Список студентов после записи и чтения совпал с исходным, а GPA сохранился как `4.0`. Для даты `2003-02-30` и GPA `7` программа вывела номер записи и причину ошибки.
+Ошибки для неверной даты и GPA 7 выводятся при запуске `models.py`.
