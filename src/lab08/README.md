@@ -236,7 +236,7 @@ if __name__ == "__main__":
 ## Запуск
 
 ```bash
-python -m src.lab08.models
+python3 -m src.lab08.models
 ```
 
 ### Вывод в консоль
@@ -277,7 +277,7 @@ python -m src.lab08.models
 ```
 
 ```bash
-python -m src.lab08.serialize
+python3 -m src.lab08.serialize
 ```
 
 
