@@ -20,8 +20,9 @@ def ensure_storage(path: str | Path) -> None:
 
 
 def load_students(path: str | Path) -> list[dict]:
-    """Загружает студентов из файла. GPA из CSV сначала переводит в число.
-    Если заголовок или строка заполнены неправильно, сообщает об ошибке через ValueError.
+    """
+        Загружает студентов из файла. GPA из CSV сначала переводит в число.
+        Если заголовок или строка заполнены неправильно, сообщает об ошибке через ValueError.
     """
     ensure_storage(path)
     students = []
@@ -77,7 +78,8 @@ def add_student(path: str | Path, student: dict) -> None:
 
 
 def list_students(path: str | Path, sort_by: str | None = None) -> list[dict]:
-    """Загружает список и при необходимости сортирует его.
+    """
+    Загружает список и при необходимости сортирует его.
 
     Если sort_by равен None, записи идут как в CSV.
     При sort_by='fio' порядок задаёт ФИО, при 'gpa' — балл от низкого к высокому.
@@ -96,7 +98,8 @@ def list_students(path: str | Path, sort_by: str | None = None) -> list[dict]:
 
 
 def find_students(path: str | Path, substr: str) -> list[dict]:
-    """Ищет введённый текст внутри ФИО. Заглавные и строчные буквы считаются одинаковыми.
+    """
+    Ищет введённый текст внутри ФИО. Заглавные и строчные буквы считаются одинаковыми.
     Пустой запрос подходит любой записи.
     """
     # Приводим и запрос, и ФИО к одному регистру
@@ -109,7 +112,8 @@ def find_students(path: str | Path, substr: str) -> list[dict]:
 
 
 def remove_student(path: str | Path, fio: str) -> int:
-    """Убирает из CSV всех студентов с этим ФИО.
+    """
+    Убирает из CSV всех студентов с этим ФИО.
     Результат показывает, на сколько строк стало меньше.
     """
     students = load_students(path)
@@ -125,7 +129,8 @@ def remove_student(path: str | Path, fio: str) -> int:
 
 
 def update_student(path: str | Path, fio: str, **fields) -> bool:
-    """Находит первое совпадение по ФИО и меняет только переданные поля.
+    """
+    Находит первое совпадение по ФИО и меняет только переданные поля.
     Возвращает True после сохранения или False, если совпадений нет.
     Незнакомый ключ вызывает KeyError, недопустимое значение — ValueError.
     """
@@ -145,7 +150,8 @@ def update_student(path: str | Path, fio: str, **fields) -> bool:
 
 
 def stats(path: str | Path) -> dict:
-    """Собирает число студентов и разбивку по группам.
+    """
+    Собирает число студентов и разбивку по группам.
     Для GPA считает минимум, максимум и среднее, а также выбирает до пяти лидеров.
     """
     students = load_students(path)
